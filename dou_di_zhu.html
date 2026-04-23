@@ -593,6 +593,190 @@
     (function() {
         'use strict';
 
+        // ==================== 音效系统 ====================
+        class SoundManager {
+            constructor() {
+                this.audioContext = null;
+                this.initialized = false;
+                this.musicEnabled = true;
+                this.soundEnabled = true;
+                this.musicGain = null;
+                this.soundGain = null;
+                this.musicOscillators = [];
+            }
+
+            init() {
+                if (this.initialized) return;
+                try {
+                    const AudioContext = window.AudioContext || window.webkitAudioContext;
+                    this.audioContext = new AudioContext();
+                    
+                    this.musicGain = this.audioContext.createGain();
+                    this.musicGain.gain.value = 0.15;
+                    this.musicGain.connect(this.audioContext.destination);
+                    
+                    this.soundGain = this.audioContext.createGain();
+                    this.soundGain.gain.value = 0.3;
+                    this.soundGain.connect(this.audioContext.destination);
+                    
+                    this.initialized = true;
+                } catch (e) {
+                    console.log('Web Audio API not supported');
+                }
+            }
+
+            resume() {
+                if (this.audioContext && this.audioContext.state === 'suspended') {
+                    this.audioContext.resume();
+                }
+            }
+
+            playTone(frequency, duration, type = 'sine', volume = 0.3) {
+                if (!this.initialized || !this.soundEnabled) return;
+                this.resume();
+                
+                const osc = this.audioContext.createOscillator();
+                const gain = this.audioContext.createGain();
+                
+                osc.type = type;
+                osc.frequency.value = frequency;
+                
+                gain.gain.setValueAtTime(volume, this.audioContext.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.01, this.audioContext.currentTime + duration);
+                
+                osc.connect(gain);
+                gain.connect(this.soundGain);
+                
+                osc.start();
+                osc.stop(this.audioContext.currentTime + duration);
+            }
+
+            playCardSelect() {
+                this.playTone(523, 0.1, 'sine', 0.2);
+            }
+
+            playCardDeal() {
+                this.playTone(880, 0.05, 'square', 0.1);
+            }
+
+            playPlayCards() {
+                this.playTone(659, 0.15, 'triangle', 0.3);
+                setTimeout(() => this.playTone(784, 0.15, 'triangle', 0.25), 100);
+            }
+
+            playBomb() {
+                for (let i = 0; i < 5; i++) {
+                    setTimeout(() => {
+                        this.playTone(100 + Math.random() * 100, 0.2, 'sawtooth', 0.3);
+                    }, i * 80);
+                }
+            }
+
+            playRocket() {
+                for (let i = 0; i < 8; i++) {
+                    setTimeout(() => {
+                        this.playTone(200 + i * 80, 0.15, 'square', 0.3);
+                    }, i * 60);
+                }
+            }
+
+            playPass() {
+                this.playTone(220, 0.2, 'sine', 0.15);
+            }
+
+            playWin() {
+                const notes = [523, 659, 784, 1047];
+                notes.forEach((freq, i) => {
+                    setTimeout(() => this.playTone(freq, 0.3, 'sine', 0.3), i * 150);
+                });
+            }
+
+            playLose() {
+                const notes = [400, 350, 300, 250];
+                notes.forEach((freq, i) => {
+                    setTimeout(() => this.playTone(freq, 0.3, 'sine', 0.2), i * 200);
+                });
+            }
+
+            playBid() {
+                this.playTone(440, 0.1, 'triangle', 0.2);
+            }
+
+            startBackgroundMusic() {
+                if (!this.initialized || !this.musicEnabled) return;
+                this.stopBackgroundMusic();
+                this.resume();
+                
+                const playMusic = () => {
+                    if (!this.musicEnabled || !this.initialized) return;
+                    
+                    const bassFreq = 110 + Math.random() * 20;
+                    const osc1 = this.audioContext.createOscillator();
+                    const gain1 = this.audioContext.createGain();
+                    
+                    osc1.type = 'sine';
+                    osc1.frequency.value = bassFreq;
+                    gain1.gain.setValueAtTime(0.08, this.audioContext.currentTime);
+                    gain1.gain.exponentialRampToValueAtTime(0.01, this.audioContext.currentTime + 2);
+                    
+                    osc1.connect(gain1);
+                    gain1.connect(this.musicGain);
+                    osc1.start();
+                    osc1.stop(this.audioContext.currentTime + 2);
+                    
+                    this.musicOscillators.push(osc1);
+                    
+                    setTimeout(() => {
+                        if (this.musicEnabled) {
+                            const melodyFreq = 220 + Math.random() * 100;
+                            const osc2 = this.audioContext.createOscillator();
+                            const gain2 = this.audioContext.createGain();
+                            
+                            osc2.type = 'triangle';
+                            osc2.frequency.value = melodyFreq;
+                            gain2.gain.setValueAtTime(0.05, this.audioContext.currentTime);
+                            gain2.gain.exponentialRampToValueAtTime(0.01, this.audioContext.currentTime + 1.5);
+                            
+                            osc2.connect(gain2);
+                            gain2.connect(this.musicGain);
+                            osc2.start();
+                            osc2.stop(this.audioContext.currentTime + 1.5);
+                            
+                            this.musicOscillators.push(osc2);
+                        }
+                    }, 1000);
+                    
+                    setTimeout(playMusic, 2500);
+                };
+                
+                setTimeout(playMusic, 500);
+            }
+
+            stopBackgroundMusic() {
+                this.musicOscillators.forEach(osc => {
+                    try { osc.stop(); } catch(e) {}
+                });
+                this.musicOscillators = [];
+            }
+
+            toggleMusic() {
+                this.musicEnabled = !this.musicEnabled;
+                if (this.musicEnabled) {
+                    this.startBackgroundMusic();
+                } else {
+                    this.stopBackgroundMusic();
+                }
+                return this.musicEnabled;
+            }
+
+            toggleSound() {
+                this.soundEnabled = !this.soundEnabled;
+                return this.soundEnabled;
+            }
+        }
+
+        const soundManager = new SoundManager();
+
         // ==================== 扑克牌定义 ====================
         const SUITS = ['♠', '♥', '♣', '♦'];
         const SUIT_COLORS = { '♠': 'black', '♥': 'red', '♣': 'black', '♦': 'red' };
@@ -1449,6 +1633,7 @@
             }
             
             init() {
+                soundManager.init();
                 UI.currentGame = this;
                 UI.updateScores(this.currentScore, this.highScore);
                 this.bindEvents();
@@ -1468,6 +1653,8 @@
             }
             
             startNewGame() {
+                soundManager.startBackgroundMusic();
+                
                 this.deck = shuffle(createDeck());
                 this.hiddenCards = this.deck.slice(51, 54);
                 this.players.left.cards = sortCards(this.deck.slice(0, 17));
@@ -1556,10 +1743,12 @@
                 
                 if (amount === 0) {
                     UI.showMessage(`${playerName} 不叫`);
+                    soundManager.playPass();
                 } else {
                     this.bidAmount = amount;
                     this.highestBidder = this.currentPlayer;
                     UI.showMessage(`${playerName} 叫${amount}分！`);
+                    soundManager.playBid();
                     
                     if (amount === 3) {
                         setTimeout(() => this.finishBidding(), 500);
@@ -1681,14 +1870,23 @@
             toggleCardSelection(index) {
                 if (this.currentPlayer !== 'bottom' || this.gamePhase !== 'playing') return;
                 
+                const container = document.getElementById('cards-bottom');
+                if (!container) return;
+                
+                const cardElements = container.querySelectorAll('.card');
+                const cardEl = cardElements[index];
+                if (!cardEl) return;
+                
                 const idx = this.selectedIndices.indexOf(index);
                 if (idx === -1) {
                     this.selectedIndices.push(index);
+                    cardEl.classList.add('selected');
                 } else {
                     this.selectedIndices.splice(idx, 1);
+                    cardEl.classList.remove('selected');
                 }
                 
-                UI.renderPlayerCards('bottom', this.players.bottom.cards, true, this.selectedIndices);
+                soundManager.playCardSelect();
                 
                 const selectedCards = this.getSelectedCards();
                 const isFirstPlay = !this.lastPlayedBy || this.lastPlayedBy === 'bottom';
@@ -1758,6 +1956,17 @@
                 this.lastPlayedBy = playerId;
                 this.consecutivePasses = 0;
                 
+                const cardType = CardTypeAnalyzer.analyze(cards);
+                if (cardType) {
+                    if (cardType.type === CARD_TYPES.ROCKET) {
+                        soundManager.playRocket();
+                    } else if (cardType.type === CARD_TYPES.BOMB) {
+                        soundManager.playBomb();
+                    } else {
+                        soundManager.playPlayCards();
+                    }
+                }
+                
                 UI.clearPlayedCards();
                 UI.renderPlayedCards(playerId, cards);
                 UI.updateCardCount(playerId, player.cards.length);
@@ -1791,6 +2000,7 @@
             executePass(playerId) {
                 this.consecutivePasses++;
                 
+                soundManager.playPass();
                 UI.renderPlayedCards(playerId, [], true);
                 
                 if (this.consecutivePasses >= 2) {
@@ -1806,6 +2016,8 @@
             showHint() {
                 if (this.currentPlayer !== 'bottom') return;
                 
+                soundManager.playCardSelect();
+                
                 const player = this.players.bottom;
                 const isFirstPlay = !this.lastPlayedBy || this.lastPlayedBy === 'bottom';
                 
@@ -1819,7 +2031,13 @@
                     return;
                 }
                 
+                const container = document.getElementById('cards-bottom');
+                if (!container) return;
+                
+                const cardElements = container.querySelectorAll('.card');
                 const sorted = sortCards(player.cards);
+                
+                const oldSelected = [...this.selectedIndices];
                 this.selectedIndices = [];
                 
                 for (const hintCard of hintCards) {
@@ -1834,7 +2052,17 @@
                     }
                 }
                 
-                UI.renderPlayerCards('bottom', player.cards, true, this.selectedIndices);
+                cardElements.forEach((cardEl, index) => {
+                    const wasSelected = oldSelected.includes(index);
+                    const isSelected = this.selectedIndices.includes(index);
+                    if (wasSelected !== isSelected) {
+                        if (isSelected) {
+                            cardEl.classList.add('selected');
+                        } else {
+                            cardEl.classList.remove('selected');
+                        }
+                    }
+                });
                 
                 const isFirstPlayHint = !this.lastPlayedBy || this.lastPlayedBy === 'bottom';
                 UI.updateButtons(true, !isFirstPlayHint, isFirstPlayHint);
@@ -1842,6 +2070,8 @@
             
             endGame(winnerId) {
                 this.gamePhase = 'ended';
+                
+                soundManager.stopBackgroundMusic();
                 
                 const winner = this.players[winnerId];
                 const isLandlordWin = winnerId === this.landlord;
@@ -1853,6 +2083,7 @@
                 }
                 
                 if (winnerId === 'bottom') {
+                    soundManager.playWin();
                     if (isLandlordWin) {
                         this.currentScore += scoreChange * 2;
                         UI.showMessage('🎉 恭喜！地主获胜！+' + (scoreChange * 2) + '分', 3000);
@@ -1861,6 +2092,7 @@
                         UI.showMessage('🎉 恭喜！农民获胜！+' + scoreChange + '分', 3000);
                     }
                 } else {
+                    soundManager.playLose();
                     if (isLandlordWin) {
                         this.currentScore -= scoreChange * 2;
                         UI.showMessage('😢 地主获胜，你输了！-' + (scoreChange * 2) + '分', 3000);
