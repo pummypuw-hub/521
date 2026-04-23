@@ -1188,6 +1188,8 @@
 
         // ==================== UI 渲染 ====================
         class UI {
+            static currentGame = null;
+            
             static createCardElement(card, index = 0) {
                 const div = document.createElement('div');
                 div.className = 'card card-deal';
@@ -1253,7 +1255,9 @@
                             cardEl.classList.add('selected');
                         }
                         cardEl.addEventListener('click', () => {
-                            game.toggleCardSelection(index);
+                            if (UI.currentGame) {
+                                UI.currentGame.toggleCardSelection(index);
+                            }
                         });
                         container.appendChild(cardEl);
                     });
@@ -1445,6 +1449,7 @@
             }
             
             init() {
+                UI.currentGame = this;
                 UI.updateScores(this.currentScore, this.highScore);
                 this.bindEvents();
                 this.startNewGame();
@@ -1498,6 +1503,8 @@
                 const starterIndex = Math.floor(Math.random() * 3);
                 const playerOrder = ['left', 'right', 'bottom'];
                 this.currentPlayer = playerOrder[starterIndex];
+                this.bidStarter = this.currentPlayer;
+                this.bidRoundCount = 0;
                 
                 UI.showMessage('开始叫分！');
                 this.processBidding();
@@ -1567,9 +1574,17 @@
                     return;
                 }
                 
-                if (!this.highestBidder && nextPlayer === this.getNextPlayer(this.getNextPlayer(this.currentPlayer))) {
-                    this.startNewGame();
-                    return;
+                if (nextPlayer === this.bidStarter) {
+                    this.bidRoundCount++;
+                    if (this.bidRoundCount >= 2 && !this.highestBidder) {
+                        UI.showMessage('无人叫分，重新发牌');
+                        setTimeout(() => this.startNewGame(), 1500);
+                        return;
+                    }
+                    if (this.highestBidder) {
+                        setTimeout(() => this.finishBidding(), 500);
+                        return;
+                    }
                 }
                 
                 this.currentPlayer = nextPlayer;
@@ -1866,7 +1881,14 @@
 
         let game;
         window.addEventListener('DOMContentLoaded', () => {
-            game = new Game();
+            try {
+                console.log('斗地主游戏初始化中...');
+                game = new Game();
+                console.log('斗地主游戏初始化完成！');
+            } catch (error) {
+                console.error('游戏初始化失败:', error);
+                alert('游戏初始化失败，请刷新页面重试。错误信息: ' + error.message);
+            }
         });
     })();
     </script>
