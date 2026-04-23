@@ -1,0 +1,1874 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>斗地主</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Microsoft YaHei', sans-serif;
+            background: linear-gradient(135deg, #1a5f2a 0%, #0d3d1a 100%);
+            min-height: 100vh;
+            overflow: hidden;
+            user-select: none;
+        }
+
+        .game-container {
+            width: 100vw;
+            height: 100vh;
+            position: relative;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* 游戏头部 */
+        .game-header {
+            height: 50px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0 20px;
+            background: rgba(0, 0, 0, 0.3);
+        }
+
+        .game-title {
+            color: #ffd700;
+            font-size: 24px;
+            font-weight: bold;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.5);
+        }
+
+        .game-info {
+            display: flex;
+            gap: 20px;
+            color: #fff;
+        }
+
+        .score-display {
+            background: rgba(0, 0, 0, 0.3);
+            padding: 5px 15px;
+            border-radius: 20px;
+        }
+
+        /* 玩家区域 */
+        .player-area {
+            position: absolute;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        #player-left {
+            left: 20px;
+            top: 50%;
+            transform: translateY(-50%);
+            flex-direction: row-reverse;
+        }
+
+        #player-right {
+            right: 20px;
+            top: 50%;
+            transform: translateY(-50%);
+            flex-direction: row;
+        }
+
+        #player-bottom {
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+        }
+
+        .player-info {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 10px;
+            background: rgba(0, 0, 0, 0.4);
+            border-radius: 10px;
+            min-width: 80px;
+        }
+
+        #player-left .player-info,
+        #player-right .player-info {
+            flex-direction: column;
+        }
+
+        .avatar {
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #fff;
+            font-size: 24px;
+            margin-bottom: 5px;
+            border: 3px solid #fff;
+        }
+
+        .landlord-badge {
+            position: absolute;
+            top: -5px;
+            right: -5px;
+            background: #ffd700;
+            color: #000;
+            font-size: 12px;
+            padding: 2px 6px;
+            border-radius: 10px;
+            font-weight: bold;
+        }
+
+        .player-name {
+            color: #fff;
+            font-size: 14px;
+            margin-bottom: 5px;
+        }
+
+        .card-count {
+            color: #ffd700;
+            font-size: 12px;
+        }
+
+        /* 背面牌（左右玩家） */
+        .back-cards {
+            display: flex;
+            position: relative;
+        }
+
+        #player-left .back-cards,
+        #player-right .back-cards {
+            flex-direction: column;
+        }
+
+        .back-card {
+            width: 60px;
+            height: 84px;
+            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+            border: 2px solid #444;
+            border-radius: 5px;
+            position: relative;
+        }
+
+        #player-left .back-card,
+        #player-right .back-card {
+            margin-top: -70px;
+        }
+
+        #player-left .back-card:first-child,
+        #player-right .back-card:first-child {
+            margin-top: 0;
+        }
+
+        .back-card::before {
+            content: '';
+            position: absolute;
+            top: 5px;
+            left: 5px;
+            right: 5px;
+            bottom: 5px;
+            background: 
+                repeating-linear-gradient(45deg, transparent, transparent 5px, rgba(255,255,255,0.1) 5px, rgba(255,255,255,0.1) 10px);
+            border-radius: 3px;
+        }
+
+        /* 底牌区域 */
+        #hidden-cards {
+            position: absolute;
+            top: 150px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            gap: 10px;
+        }
+
+        /* 中央出牌区域 */
+        #center-area {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 400px;
+            height: 200px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .played-cards {
+            display: flex;
+            position: relative;
+            margin: 10px 0;
+        }
+
+        /* 扑克牌样式 */
+        .card {
+            width: 70px;
+            height: 100px;
+            background: linear-gradient(145deg, #fff 0%, #f5f5f5 100%);
+            border: 2px solid #ddd;
+            border-radius: 6px;
+            position: relative;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            box-shadow: 2px 2px 5px rgba(0, 0, 0, 0.2);
+            margin-left: -40px;
+            flex-shrink: 0;
+        }
+
+        .card:first-child {
+            margin-left: 0;
+        }
+
+        .card:hover {
+            box-shadow: 3px 3px 10px rgba(0, 0, 0, 0.3);
+        }
+
+        .card.selected {
+            transform: translateY(-20px);
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.3);
+        }
+
+        .card.bomb {
+            animation: bomb-pulse 0.5s ease-in-out infinite alternate;
+            border-color: #ff6b6b;
+            box-shadow: 0 0 20px #ff6b6b;
+        }
+
+        .card.rocket {
+            animation: rocket-pulse 0.5s ease-in-out infinite alternate;
+            border-color: #ffd700;
+            box-shadow: 0 0 20px #ffd700;
+        }
+
+        @keyframes bomb-pulse {
+            from { box-shadow: 0 0 10px #ff6b6b; }
+            to { box-shadow: 0 0 30px #ff6b6b; }
+        }
+
+        @keyframes rocket-pulse {
+            from { box-shadow: 0 0 10px #ffd700; }
+            to { box-shadow: 0 0 30px #ffd700; }
+        }
+
+        .card-red {
+            color: #d63031;
+        }
+
+        .card-black {
+            color: #2d3436;
+        }
+
+        .card-corner {
+            position: absolute;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            font-weight: bold;
+        }
+
+        .card-corner-top {
+            top: 5px;
+            left: 5px;
+        }
+
+        .card-corner-bottom {
+            bottom: 5px;
+            right: 5px;
+            transform: rotate(180deg);
+        }
+
+        .card-value {
+            font-size: 18px;
+        }
+
+        .card-suit-small {
+            font-size: 14px;
+        }
+
+        .card-center {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 36px;
+        }
+
+        /* 王的特殊样式 */
+        .card-joker .card-center {
+            font-size: 28px;
+        }
+
+        .card-joker-red {
+            color: #d63031;
+        }
+
+        .card-joker-black {
+            color: #2d3436;
+        }
+
+        /* 控制按钮 */
+        .controls {
+            position: absolute;
+            bottom: 130px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            gap: 15px;
+        }
+
+        .btn {
+            padding: 12px 30px;
+            font-size: 16px;
+            font-weight: bold;
+            border: none;
+            border-radius: 25px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .btn-play {
+            background: linear-gradient(135deg, #00b894 0%, #00a085 100%);
+            color: #fff;
+            box-shadow: 0 4px 15px rgba(0, 184, 148, 0.4);
+        }
+
+        .btn-play:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(0, 184, 148, 0.6);
+        }
+
+        .btn-pass {
+            background: linear-gradient(135deg, #636e72 0%, #4a5568 100%);
+            color: #fff;
+            box-shadow: 0 4px 15px rgba(99, 110, 114, 0.4);
+        }
+
+        .btn-pass:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(99, 110, 114, 0.6);
+        }
+
+        .btn-hint {
+            background: linear-gradient(135deg, #fdcb6e 0%, #f39c12 100%);
+            color: #2d3436;
+            box-shadow: 0 4px 15px rgba(253, 203, 110, 0.4);
+        }
+
+        .btn-hint:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(253, 203, 110, 0.6);
+        }
+
+        .btn-restart {
+            background: linear-gradient(135deg, #e17055 0%, #d63031 100%);
+            color: #fff;
+            box-shadow: 0 4px 15px rgba(225, 112, 85, 0.4);
+        }
+
+        .btn-restart:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(225, 112, 85, 0.6);
+        }
+
+        /* 叫分按钮 */
+        .bid-controls {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            display: flex;
+            gap: 15px;
+            flex-wrap: wrap;
+            justify-content: center;
+            background: rgba(0, 0, 0, 0.7);
+            padding: 20px;
+            border-radius: 15px;
+        }
+
+        .btn-bid {
+            padding: 15px 40px;
+            font-size: 20px;
+            font-weight: bold;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .btn-bid-pass {
+            background: linear-gradient(135deg, #636e72 0%, #4a5568 100%);
+            color: #fff;
+        }
+
+        .btn-bid-1 { background: linear-gradient(135deg, #74b9ff 0%, #0984e3 100%); color: #fff; }
+        .btn-bid-2 { background: linear-gradient(135deg, #fdcb6e 0%, #f39c12 100%); color: #2d3436; }
+        .btn-bid-3 { background: linear-gradient(135deg, #ff7675 0%, #d63031 100%); color: #fff; }
+
+        /* 消息提示 */
+        .message {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(0, 0, 0, 0.9);
+            color: #fff;
+            padding: 30px 50px;
+            border-radius: 15px;
+            font-size: 24px;
+            text-align: center;
+            z-index: 100;
+            animation: fadeIn 0.3s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translate(-50%, -50%) scale(0.8); }
+            to { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+        }
+
+        /* 出牌动画 */
+        @keyframes dealCard {
+            from {
+                opacity: 0;
+                transform: scale(0.5) rotate(10deg);
+            }
+            to {
+                opacity: 1;
+                transform: scale(1) rotate(0);
+            }
+        }
+
+        .card-deal {
+            animation: dealCard 0.3s ease-out;
+        }
+
+        /* 不出提示 */
+        .pass-indicator {
+            color: #ffd700;
+            font-size: 24px;
+            font-weight: bold;
+            background: rgba(0, 0, 0, 0.5);
+            padding: 10px 30px;
+            border-radius: 10px;
+        }
+
+        /* 当前玩家高亮 */
+        .current-player .avatar {
+            border-color: #ffd700;
+            box-shadow: 0 0 15px #ffd700;
+        }
+
+        /* 响应式设计 */
+        @media (max-width: 768px) {
+            .card {
+                width: 50px;
+                height: 72px;
+                margin-left: -30px;
+            }
+
+            .card-value { font-size: 14px; }
+            .card-suit-small { font-size: 10px; }
+            .card-center { font-size: 24px; }
+
+            .btn {
+                padding: 10px 20px;
+                font-size: 14px;
+            }
+
+            #player-left, #player-right {
+                top: 80px;
+                transform: none;
+            }
+
+            #player-left { left: 10px; }
+            #player-right { right: 10px; }
+
+            .avatar {
+                width: 40px;
+                height: 40px;
+                font-size: 18px;
+            }
+
+            .back-card {
+                width: 40px;
+                height: 56px;
+            }
+
+            #center-area {
+                width: 300px;
+                height: 150px;
+            }
+        }
+
+        /* 隐藏 */
+        .hidden {
+            display: none !important;
+        }
+    </style>
+</head>
+<body>
+    <div class="game-container">
+        <div class="game-header">
+            <div class="game-title">🃏 斗地主</div>
+            <div class="game-info">
+                <div class="score-display">最高分: <span id="high-score">0</span></div>
+                <div class="score-display">当前积分: <span id="current-score">0</span></div>
+            </div>
+        </div>
+
+        <div id="hidden-cards"></div>
+
+        <div id="player-left" class="player-area">
+            <div class="player-info">
+                <div class="avatar" style="position: relative;">
+                    <span>🤖</span>
+                    <span class="landlord-badge hidden">地主</span>
+                </div>
+                <div class="player-name">玩家A</div>
+                <div class="card-count">剩余: <span id="count-left">17</span>张</div>
+            </div>
+            <div class="back-cards" id="cards-left"></div>
+        </div>
+
+        <div id="player-right" class="player-area">
+            <div class="player-info">
+                <div class="avatar" style="position: relative;">
+                    <span>🤖</span>
+                    <span class="landlord-badge hidden">地主</span>
+                </div>
+                <div class="player-name">玩家B</div>
+                <div class="card-count">剩余: <span id="count-right">17</span>张</div>
+            </div>
+            <div class="back-cards" id="cards-right"></div>
+        </div>
+
+        <div id="player-bottom" class="player-area">
+            <div class="player-info">
+                <div class="avatar" style="position: relative;">
+                    <span>😊</span>
+                    <span class="landlord-badge hidden">地主</span>
+                </div>
+                <div class="player-name">我</div>
+                <div class="card-count">剩余: <span id="count-bottom">17</span>张</div>
+            </div>
+            <div class="played-cards" id="cards-bottom"></div>
+        </div>
+
+        <div id="center-area">
+            <div id="played-left" class="played-cards"></div>
+            <div id="played-right" class="played-cards"></div>
+            <div id="played-bottom" class="played-cards"></div>
+        </div>
+
+        <div class="controls" id="game-controls">
+            <button class="btn btn-hint" id="btn-hint">提示</button>
+            <button class="btn btn-pass" id="btn-pass">不出</button>
+            <button class="btn btn-play" id="btn-play">出牌</button>
+            <button class="btn btn-restart" id="btn-restart">重新开始</button>
+        </div>
+
+        <div class="bid-controls hidden" id="bid-controls">
+            <button class="btn-bid btn-bid-pass" id="btn-bid-pass">不叫</button>
+            <button class="btn-bid btn-bid-1" id="btn-bid-1">1分</button>
+            <button class="btn-bid btn-bid-2" id="btn-bid-2">2分</button>
+            <button class="btn-bid btn-bid-3" id="btn-bid-3">3分</button>
+        </div>
+    </div>
+
+    <script>
+    (function() {
+        'use strict';
+
+        // ==================== 扑克牌定义 ====================
+        const SUITS = ['♠', '♥', '♣', '♦'];
+        const SUIT_COLORS = { '♠': 'black', '♥': 'red', '♣': 'black', '♦': 'red' };
+        
+        // 牌值定义：3=3, 4=4, ..., 10=10, J=11, Q=12, K=13, A=14, 2=15, 小王=16, 大王=17
+        const VALUES = ['3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K', 'A', '2'];
+        const VALUE_MAP = {
+            '3': 3, '4': 4, '5': 5, '6': 6, '7': 7, '8': 8, '9': 9, '10': 10,
+            'J': 11, 'Q': 12, 'K': 13, 'A': 14, '2': 15, '小王': 16, '大王': 17
+        };
+
+        const CARD_TYPES = {
+            SINGLE: 'single',           // 单张
+            PAIR: 'pair',               // 对子
+            TRIPLE: 'triple',           // 三张
+            TRIPLE_ONE: 'triple_one',   // 三带一
+            TRIPLE_TWO: 'triple_two',   // 三带二
+            STRAIGHT: 'straight',       // 顺子
+            STRAIGHT_PAIR: 'straight_pair', // 连对
+            PLANE: 'plane',             // 飞机不带
+            PLANE_SINGLE: 'plane_single',   // 飞机带单
+            PLANE_PAIR: 'plane_pair',       // 飞机带双
+            BOMB: 'bomb',               // 炸弹
+            ROCKET: 'rocket',           // 王炸
+            FOUR_TWO: 'four_two',       // 四带二
+            FOUR_TWO_PAIR: 'four_two_pair'  // 四带两对
+        };
+
+        // ==================== 工具函数 ====================
+        function createDeck() {
+            const deck = [];
+            for (const suit of SUITS) {
+                for (const value of VALUES) {
+                    deck.push({
+                        suit: suit,
+                        value: value,
+                        rank: VALUE_MAP[value],
+                        isJoker: false
+                    });
+                }
+            }
+            deck.push({ suit: '', value: '小王', rank: 16, isJoker: true, isSmallJoker: true });
+            deck.push({ suit: '', value: '大王', rank: 17, isJoker: true, isBigJoker: true });
+            return deck;
+        }
+
+        function shuffle(array) {
+            const shuffled = [...array];
+            for (let i = shuffled.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+            }
+            return shuffled;
+        }
+
+        function sortCards(cards) {
+            return [...cards].sort((a, b) => b.rank - a.rank);
+        }
+
+        function getRankCounts(cards) {
+            const counts = {};
+            for (const card of cards) {
+                counts[card.rank] = (counts[card.rank] || 0) + 1;
+            }
+            return counts;
+        }
+
+        // ==================== 牌型识别 ====================
+        class CardTypeAnalyzer {
+            static analyze(cards) {
+                if (!cards || cards.length === 0) return null;
+                
+                const sorted = sortCards(cards);
+                const counts = getRankCounts(sorted);
+                const ranks = Object.keys(counts).map(Number).sort((a, b) => b - a);
+                const countValues = Object.values(counts).sort((a, b) => b - a);
+                
+                if (cards.length === 2 && cards.some(c => c.isSmallJoker) && cards.some(c => c.isBigJoker)) {
+                    return { type: CARD_TYPES.ROCKET, mainRank: 17, cards: sorted };
+                }
+                
+                if (cards.length === 1) {
+                    return { type: CARD_TYPES.SINGLE, mainRank: cards[0].rank, cards: sorted };
+                }
+                
+                if (cards.length === 2 && countValues[0] === 2) {
+                    return { type: CARD_TYPES.PAIR, mainRank: ranks[0], cards: sorted };
+                }
+                
+                if (cards.length === 4 && countValues[0] === 4) {
+                    return { type: CARD_TYPES.BOMB, mainRank: ranks[0], cards: sorted };
+                }
+                
+                if (cards.length === 3 && countValues[0] === 3) {
+                    return { type: CARD_TYPES.TRIPLE, mainRank: ranks[0], cards: sorted };
+                }
+                
+                if (cards.length === 4 && countValues[0] === 3 && countValues[1] === 1) {
+                    const tripleRank = ranks.find(r => counts[r] === 3);
+                    return { type: CARD_TYPES.TRIPLE_ONE, mainRank: tripleRank, cards: sorted };
+                }
+                
+                if (cards.length === 5 && countValues[0] === 3 && countValues[1] === 2) {
+                    const tripleRank = ranks.find(r => counts[r] === 3);
+                    return { type: CARD_TYPES.TRIPLE_TWO, mainRank: tripleRank, cards: sorted };
+                }
+                
+                const straightResult = this.checkStraight(sorted, counts, ranks);
+                if (straightResult) return straightResult;
+                
+                const straightPairResult = this.checkStraightPair(sorted, counts, ranks);
+                if (straightPairResult) return straightPairResult;
+                
+                const planeResult = this.checkPlane(sorted, counts, ranks);
+                if (planeResult) return planeResult;
+                
+                const fourTwoResult = this.checkFourTwo(sorted, counts, ranks);
+                if (fourTwoResult) return fourTwoResult;
+                
+                return null;
+            }
+            
+            static checkStraight(cards, counts, ranks) {
+                if (cards.length < 5) return null;
+                if (Object.values(counts).some(c => c !== 1)) return null;
+                if (ranks.some(r => r >= 15)) return null;
+                
+                const sortedRanks = [...ranks].sort((a, b) => a - b);
+                for (let i = 1; i < sortedRanks.length; i++) {
+                    if (sortedRanks[i] - sortedRanks[i-1] !== 1) return null;
+                }
+                
+                return { type: CARD_TYPES.STRAIGHT, mainRank: sortedRanks[sortedRanks.length - 1], length: sortedRanks.length, cards };
+            }
+            
+            static checkStraightPair(cards, counts, ranks) {
+                if (cards.length < 6 || cards.length % 2 !== 0) return null;
+                if (Object.values(counts).some(c => c !== 2)) return null;
+                if (ranks.some(r => r >= 15)) return null;
+                
+                const sortedRanks = [...ranks].sort((a, b) => a - b);
+                for (let i = 1; i < sortedRanks.length; i++) {
+                    if (sortedRanks[i] - sortedRanks[i-1] !== 1) return null;
+                }
+                
+                return { type: CARD_TYPES.STRAIGHT_PAIR, mainRank: sortedRanks[sortedRanks.length - 1], length: sortedRanks.length, cards };
+            }
+            
+            static checkPlane(cards, counts, ranks) {
+                const tripleRanks = ranks.filter(r => counts[r] >= 3).sort((a, b) => a - b);
+                if (tripleRanks.length < 2) return null;
+                
+                let consecutiveTriples = [];
+                let current = [tripleRanks[0]];
+                
+                for (let i = 1; i < tripleRanks.length; i++) {
+                    if (tripleRanks[i] - tripleRanks[i-1] === 1 && tripleRanks[i] < 15) {
+                        current.push(tripleRanks[i]);
+                    } else {
+                        if (current.length >= 2) consecutiveTriples.push([...current]);
+                        current = [tripleRanks[i]];
+                    }
+                }
+                if (current.length >= 2) consecutiveTriples.push(current);
+                
+                if (consecutiveTriples.length === 0) return null;
+                
+                const triples = consecutiveTriples[consecutiveTriples.length - 1];
+                const tripleCount = triples.length;
+                const tripleCardsCount = tripleCount * 3;
+                const remainingCount = cards.length - tripleCardsCount;
+                
+                if (remainingCount === 0) {
+                    return { type: CARD_TYPES.PLANE, mainRank: triples[triples.length - 1], length: tripleCount, cards };
+                }
+                
+                if (remainingCount === tripleCount) {
+                    return { type: CARD_TYPES.PLANE_SINGLE, mainRank: triples[triples.length - 1], length: tripleCount, cards };
+                }
+                
+                if (remainingCount === tripleCount * 2) {
+                    const otherRanks = ranks.filter(r => !triples.includes(r));
+                    const validPairs = otherRanks.every(r => counts[r] === 2);
+                    if (validPairs) {
+                        return { type: CARD_TYPES.PLANE_PAIR, mainRank: triples[triples.length - 1], length: tripleCount, cards };
+                    }
+                }
+                
+                return null;
+            }
+            
+            static checkFourTwo(cards, counts, ranks) {
+                if (cards.length !== 6 && cards.length !== 8) return null;
+                
+                const fourRank = ranks.find(r => counts[r] === 4);
+                if (!fourRank) return null;
+                
+                if (cards.length === 6) {
+                    return { type: CARD_TYPES.FOUR_TWO, mainRank: fourRank, cards };
+                }
+                
+                if (cards.length === 8) {
+                    const otherRanks = ranks.filter(r => r !== fourRank);
+                    const allPairs = otherRanks.every(r => counts[r] === 2);
+                    if (allPairs && otherRanks.length === 2) {
+                        return { type: CARD_TYPES.FOUR_TWO_PAIR, mainRank: fourRank, cards };
+                    }
+                    if (otherRanks.length === 4) {
+                        return { type: CARD_TYPES.FOUR_TWO, mainRank: fourRank, cards };
+                    }
+                }
+                
+                return null;
+            }
+            
+            static canBeat(playCards, lastCards) {
+                if (!lastCards || lastCards.length === 0) return true;
+                if (!playCards || playCards.length === 0) return false;
+                
+                const playType = this.analyze(playCards);
+                const lastType = this.analyze(lastCards);
+                
+                if (!playType) return false;
+                
+                if (playType.type === CARD_TYPES.ROCKET) return true;
+                
+                if (playType.type === CARD_TYPES.BOMB) {
+                    if (lastType.type === CARD_TYPES.ROCKET) return false;
+                    if (lastType.type === CARD_TYPES.BOMB) {
+                        return playType.mainRank > lastType.mainRank;
+                    }
+                    return true;
+                }
+                
+                if (playType.type !== lastType.type) return false;
+                
+                if (playType.type === CARD_TYPES.STRAIGHT || 
+                    playType.type === CARD_TYPES.STRAIGHT_PAIR ||
+                    playType.type === CARD_TYPES.PLANE ||
+                    playType.type === CARD_TYPES.PLANE_SINGLE ||
+                    playType.type === CARD_TYPES.PLANE_PAIR) {
+                    if (playType.length !== lastType.length) return false;
+                }
+                
+                if (playType.cards.length !== lastType.cards.length) {
+                    if (playType.type === CARD_TYPES.FOUR_TWO || playType.type === CARD_TYPES.FOUR_TWO_PAIR) {
+                        if (playType.cards.length !== lastType.cards.length) return false;
+                    } else {
+                        return false;
+                    }
+                }
+                
+                return playType.mainRank > lastType.mainRank;
+            }
+        }
+
+        // ==================== AI 策略 ====================
+        class AIPlayer {
+            static findPlayableCards(handCards, lastCards) {
+                const sorted = sortCards(handCards);
+                const counts = getRankCounts(sorted);
+                
+                if (!lastCards || lastCards.length === 0) {
+                    return this.findFirstPlay(sorted, counts);
+                }
+                
+                const lastType = CardTypeAnalyzer.analyze(lastCards);
+                if (!lastType) return null;
+                
+                const bombResult = this.findBombToBeat(sorted, counts, lastType);
+                const regularResult = this.findRegularToBeat(sorted, counts, lastType);
+                
+                if (regularResult && bombResult) {
+                    if (sorted.length <= 4) {
+                        return regularResult.mainRank < bombResult.mainRank ? regularResult : bombResult;
+                    }
+                    return regularResult;
+                }
+                
+                return regularResult || bombResult;
+            }
+            
+            static findFirstPlay(sorted, counts) {
+                const ranks = Object.keys(counts).map(Number).sort((a, b) => a - b);
+                
+                for (const rank of ranks) {
+                    if (counts[rank] === 1) {
+                        const card = sorted.find(c => c.rank === rank);
+                        if (card && rank < 15) {
+                            return [card];
+                        }
+                    }
+                }
+                
+                for (const rank of ranks) {
+                    if (counts[rank] === 2 && rank < 15) {
+                        const cards = sorted.filter(c => c.rank === rank);
+                        if (cards.length === 2) return cards;
+                    }
+                }
+                
+                for (const rank of ranks) {
+                    if (counts[rank] === 3 && rank < 15) {
+                        const tripleCards = sorted.filter(c => c.rank === rank);
+                        for (const otherRank of ranks) {
+                            if (otherRank !== rank && counts[otherRank] >= 1) {
+                                const singleCard = sorted.find(c => c.rank === otherRank);
+                                if (singleCard) {
+                                    return [...tripleCards.slice(0, 3), singleCard];
+                                }
+                            }
+                        }
+                        return tripleCards.slice(0, 3);
+                    }
+                }
+                
+                const straightResult = this.findAnyStraight(sorted, counts);
+                if (straightResult) return straightResult;
+                
+                const pairRanks = ranks.filter(r => counts[r] >= 2 && r < 15).sort((a, b) => a - b);
+                if (pairRanks.length >= 3) {
+                    let consecutive = [pairRanks[0]];
+                    for (let i = 1; i < pairRanks.length; i++) {
+                        if (pairRanks[i] - pairRanks[i-1] === 1) {
+                            consecutive.push(pairRanks[i]);
+                            if (consecutive.length >= 3) {
+                                const cards = [];
+                                for (const r of consecutive) {
+                                    cards.push(...sorted.filter(c => c.rank === r).slice(0, 2));
+                                }
+                                return cards;
+                            }
+                        } else {
+                            consecutive = [pairRanks[i]];
+                        }
+                    }
+                }
+                
+                for (const rank of ranks) {
+                    if (counts[rank] === 1) {
+                        return [sorted.find(c => c.rank === rank)];
+                    }
+                }
+                
+                return sorted.length > 0 ? [sorted[sorted.length - 1]] : null;
+            }
+            
+            static findAnyStraight(sorted, counts) {
+                const singleRanks = Object.keys(counts).filter(r => counts[r] >= 1 && Number(r) < 15).map(Number).sort((a, b) => a - b);
+                
+                for (let start = 0; start <= singleRanks.length - 5; start++) {
+                    let consecutive = [singleRanks[start]];
+                    for (let i = start + 1; i < singleRanks.length; i++) {
+                        if (singleRanks[i] - singleRanks[i-1] === 1) {
+                            consecutive.push(singleRanks[i]);
+                            if (consecutive.length >= 5) {
+                                const cards = [];
+                                for (const r of consecutive) {
+                                    cards.push(sorted.find(c => c.rank === r));
+                                }
+                                return cards;
+                            }
+                        } else {
+                            break;
+                        }
+                    }
+                }
+                return null;
+            }
+            
+            static findRegularToBeat(sorted, counts, lastType) {
+                const ranks = Object.keys(counts).map(Number).sort((a, b) => a - b);
+                
+                switch (lastType.type) {
+                    case CARD_TYPES.SINGLE:
+                        for (const rank of ranks) {
+                            if (rank > lastType.mainRank && counts[rank] >= 1) {
+                                const card = sorted.find(c => c.rank === rank);
+                                if (card) return [card];
+                            }
+                        }
+                        break;
+                        
+                    case CARD_TYPES.PAIR:
+                        for (const rank of ranks) {
+                            if (rank > lastType.mainRank && counts[rank] >= 2) {
+                                return sorted.filter(c => c.rank === rank).slice(0, 2);
+                            }
+                        }
+                        break;
+                        
+                    case CARD_TYPES.TRIPLE:
+                        for (const rank of ranks) {
+                            if (rank > lastType.mainRank && counts[rank] >= 3) {
+                                return sorted.filter(c => c.rank === rank).slice(0, 3);
+                            }
+                        }
+                        break;
+                        
+                    case CARD_TYPES.TRIPLE_ONE:
+                        for (const rank of ranks) {
+                            if (rank > lastType.mainRank && counts[rank] >= 3) {
+                                const tripleCards = sorted.filter(c => c.rank === rank).slice(0, 3);
+                                for (const otherRank of ranks) {
+                                    if (otherRank !== rank && counts[otherRank] >= 1) {
+                                        const singleCard = sorted.find(c => c.rank === otherRank);
+                                        if (singleCard) {
+                                            return [...tripleCards, singleCard];
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                        break;
+                        
+                    case CARD_TYPES.TRIPLE_TWO:
+                        for (const rank of ranks) {
+                            if (rank > lastType.mainRank && counts[rank] >= 3) {
+                                const tripleCards = sorted.filter(c => c.rank === rank).slice(0, 3);
+                                for (const otherRank of ranks) {
+                                    if (otherRank !== rank && counts[otherRank] >= 2) {
+                                        const pairCards = sorted.filter(c => c.rank === otherRank).slice(0, 2);
+                                        return [...tripleCards, ...pairCards];
+                                    }
+                                }
+                            }
+                        }
+                        break;
+                        
+                    case CARD_TYPES.STRAIGHT:
+                        const straightResult = this.findStraightToBeat(sorted, counts, lastType.mainRank, lastType.length);
+                        if (straightResult) return straightResult;
+                        break;
+                        
+                    case CARD_TYPES.STRAIGHT_PAIR:
+                        const pairResult = this.findStraightPairToBeat(sorted, counts, lastType.mainRank, lastType.length);
+                        if (pairResult) return pairResult;
+                        break;
+                        
+                    case CARD_TYPES.PLANE:
+                    case CARD_TYPES.PLANE_SINGLE:
+                    case CARD_TYPES.PLANE_PAIR:
+                        const planeResult = this.findPlaneToBeat(sorted, counts, lastType);
+                        if (planeResult) return planeResult;
+                        break;
+                        
+                    case CARD_TYPES.BOMB:
+                        for (const rank of ranks) {
+                            if (rank > lastType.mainRank && counts[rank] === 4) {
+                                return sorted.filter(c => c.rank === rank);
+                            }
+                        }
+                        break;
+                }
+                
+                return null;
+            }
+            
+            static findStraightToBeat(sorted, counts, targetRank, length) {
+                const singleRanks = Object.keys(counts).filter(r => counts[r] >= 1 && Number(r) < 15 && Number(r) > targetRank - length + 1).map(Number).sort((a, b) => a - b);
+                
+                for (let start = 0; start <= singleRanks.length - length; start++) {
+                    let valid = true;
+                    const startRank = singleRanks[start];
+                    
+                    for (let i = 0; i < length; i++) {
+                        if (!singleRanks.includes(startRank + i)) {
+                            valid = false;
+                            break;
+                        }
+                    }
+                    
+                    if (valid) {
+                        const endRank = startRank + length - 1;
+                        if (endRank > targetRank) {
+                            const cards = [];
+                            for (let r = startRank; r <= endRank; r++) {
+                                cards.push(sorted.find(c => c.rank === r));
+                            }
+                            return cards;
+                        }
+                    }
+                }
+                return null;
+            }
+            
+            static findStraightPairToBeat(sorted, counts, targetRank, length) {
+                const pairRanks = Object.keys(counts).filter(r => counts[r] >= 2 && Number(r) < 15 && Number(r) > targetRank - length + 1).map(Number).sort((a, b) => a - b);
+                
+                for (let start = 0; start <= pairRanks.length - length; start++) {
+                    let valid = true;
+                    const startRank = pairRanks[start];
+                    
+                    for (let i = 0; i < length; i++) {
+                        if (!pairRanks.includes(startRank + i)) {
+                            valid = false;
+                            break;
+                        }
+                    }
+                    
+                    if (valid) {
+                        const endRank = startRank + length - 1;
+                        if (endRank > targetRank) {
+                            const cards = [];
+                            for (let r = startRank; r <= endRank; r++) {
+                                cards.push(...sorted.filter(c => c.rank === r).slice(0, 2));
+                            }
+                            return cards;
+                        }
+                    }
+                }
+                return null;
+            }
+            
+            static findPlaneToBeat(sorted, counts, lastType) {
+                const tripleRanks = Object.keys(counts).filter(r => counts[r] >= 3 && Number(r) < 15).map(Number).sort((a, b) => a - b);
+                const length = lastType.length;
+                
+                for (let start = 0; start <= tripleRanks.length - length; start++) {
+                    let valid = true;
+                    const startRank = tripleRanks[start];
+                    
+                    for (let i = 0; i < length; i++) {
+                        if (!tripleRanks.includes(startRank + i)) {
+                            valid = false;
+                            break;
+                        }
+                    }
+                    
+                    if (valid) {
+                        const endRank = startRank + length - 1;
+                        if (endRank > lastType.mainRank) {
+                            const tripleCards = [];
+                            for (let r = startRank; r <= endRank; r++) {
+                                tripleCards.push(...sorted.filter(c => c.rank === r).slice(0, 3));
+                            }
+                            
+                            if (lastType.type === CARD_TYPES.PLANE) {
+                                return tripleCards;
+                            }
+                            
+                            const otherCards = sorted.filter(c => c.rank < startRank || c.rank > endRank);
+                            
+                            if (lastType.type === CARD_TYPES.PLANE_SINGLE && otherCards.length >= length) {
+                                return [...tripleCards, ...otherCards.slice(0, length)];
+                            }
+                            
+                            if (lastType.type === CARD_TYPES.PLANE_PAIR) {
+                                const otherCounts = getRankCounts(otherCards);
+                                const pairRanks = Object.keys(otherCounts).filter(r => otherCounts[r] >= 2).map(Number);
+                                if (pairRanks.length >= length) {
+                                    const pairCards = [];
+                                    for (let i = 0; i < length; i++) {
+                                        pairCards.push(...otherCards.filter(c => c.rank === pairRanks[i]).slice(0, 2));
+                                    }
+                                    return [...tripleCards, ...pairCards];
+                                }
+                            }
+                        }
+                    }
+                }
+                return null;
+            }
+            
+            static findBombToBeat(sorted, counts, lastType) {
+                const ranks = Object.keys(counts).map(Number).sort((a, b) => a - b);
+                
+                if (lastType.type === CARD_TYPES.ROCKET) return null;
+                
+                if (lastType.type === CARD_TYPES.BOMB) {
+                    for (const rank of ranks) {
+                        if (rank > lastType.mainRank && counts[rank] === 4) {
+                            return sorted.filter(c => c.rank === rank);
+                        }
+                    }
+                } else {
+                    for (const rank of ranks) {
+                        if (counts[rank] === 4) {
+                            return sorted.filter(c => c.rank === rank);
+                        }
+                    }
+                }
+                
+                const hasSmallJoker = sorted.some(c => c.isSmallJoker);
+                const hasBigJoker = sorted.some(c => c.isBigJoker);
+                if (hasSmallJoker && hasBigJoker) {
+                    return sorted.filter(c => c.isJoker);
+                }
+                
+                return null;
+            }
+        }
+
+        // ==================== UI 渲染 ====================
+        class UI {
+            static createCardElement(card, index = 0) {
+                const div = document.createElement('div');
+                div.className = 'card card-deal';
+                div.dataset.index = index;
+                
+                if (card.isJoker) {
+                    div.classList.add('card-joker');
+                    div.classList.add(card.isBigJoker ? 'card-joker-red' : 'card-joker-black');
+                    
+                    div.innerHTML = `
+                        <div class="card-corner card-corner-top">
+                            <div class="card-value">${card.isBigJoker ? '大' : '小'}</div>
+                            <div class="card-suit-small">王</div>
+                        </div>
+                        <div class="card-center">${card.isBigJoker ? '🃏' : '🂿'}</div>
+                        <div class="card-corner card-corner-bottom">
+                            <div class="card-value">${card.isBigJoker ? '大' : '小'}</div>
+                            <div class="card-suit-small">王</div>
+                        </div>
+                    `;
+                } else {
+                    const isRed = SUIT_COLORS[card.suit] === 'red';
+                    div.classList.add(isRed ? 'card-red' : 'card-black');
+                    
+                    const suitSymbol = { '♠': '♠', '♥': '♥', '♣': '♣', '♦': '♦' }[card.suit];
+                    const centerSymbol = { '♠': '♠', '♥': '♥', '♣': '♣', '♦': '♦' }[card.suit];
+                    
+                    div.innerHTML = `
+                        <div class="card-corner card-corner-top">
+                            <div class="card-value">${card.value}</div>
+                            <div class="card-suit-small">${suitSymbol}</div>
+                        </div>
+                        <div class="card-center">${centerSymbol}</div>
+                        <div class="card-corner card-corner-bottom">
+                            <div class="card-value">${card.value}</div>
+                            <div class="card-suit-small">${suitSymbol}</div>
+                        </div>
+                    `;
+                }
+                
+                div.cardData = card;
+                return div;
+            }
+            
+            static renderPlayerCards(playerId, cards, isBottomPlayer = false, selectedIndices = []) {
+                const container = document.getElementById(`cards-${playerId}`);
+                if (!container) return;
+                
+                container.innerHTML = '';
+                
+                if (!isBottomPlayer) {
+                    const cardCount = cards.length;
+                    for (let i = 0; i < Math.min(cardCount, 5); i++) {
+                        const backCard = document.createElement('div');
+                        backCard.className = 'back-card';
+                        container.appendChild(backCard);
+                    }
+                } else {
+                    const sortedCards = sortCards(cards);
+                    sortedCards.forEach((card, index) => {
+                        const cardEl = this.createCardElement(card, index);
+                        if (selectedIndices.includes(index)) {
+                            cardEl.classList.add('selected');
+                        }
+                        cardEl.addEventListener('click', () => {
+                            game.toggleCardSelection(index);
+                        });
+                        container.appendChild(cardEl);
+                    });
+                }
+            }
+            
+            static updateCardCount(playerId, count) {
+                const countEl = document.getElementById(`count-${playerId}`);
+                if (countEl) {
+                    countEl.textContent = count;
+                }
+            }
+            
+            static renderPlayedCards(playerId, cards, isPass = false) {
+                const container = document.getElementById(`played-${playerId}`);
+                if (!container) return;
+                
+                container.innerHTML = '';
+                
+                if (isPass) {
+                    const passEl = document.createElement('div');
+                    passEl.className = 'pass-indicator';
+                    passEl.textContent = '不出';
+                    container.appendChild(passEl);
+                    return;
+                }
+                
+                if (!cards || cards.length === 0) return;
+                
+                const cardType = CardTypeAnalyzer.analyze(cards);
+                const isBomb = cardType && (cardType.type === CARD_TYPES.BOMB || cardType.type === CARD_TYPES.ROCKET);
+                
+                cards.forEach(card => {
+                    const cardEl = this.createCardElement(card);
+                    if (isBomb) {
+                        cardEl.classList.add(cardType.type === CARD_TYPES.ROCKET ? 'rocket' : 'bomb');
+                    }
+                    container.appendChild(cardEl);
+                });
+            }
+            
+            static clearPlayedCards() {
+                ['played-left', 'played-right', 'played-bottom'].forEach(id => {
+                    const el = document.getElementById(id);
+                    if (el) el.innerHTML = '';
+                });
+            }
+            
+            static renderHiddenCards(cards, revealed = false) {
+                const container = document.getElementById('hidden-cards');
+                if (!container) return;
+                
+                container.innerHTML = '';
+                
+                cards.forEach(card => {
+                    if (revealed) {
+                        const cardEl = this.createCardElement(card);
+                        container.appendChild(cardEl);
+                    } else {
+                        const backCard = document.createElement('div');
+                        backCard.className = 'back-card';
+                        container.appendChild(backCard);
+                    }
+                });
+            }
+            
+            static setLandlord(playerId) {
+                document.querySelectorAll('.landlord-badge').forEach(badge => {
+                    badge.classList.add('hidden');
+                });
+                
+                document.querySelectorAll('.player-area').forEach(area => {
+                    area.classList.remove('current-player');
+                });
+                
+                if (playerId === 'bottom') {
+                    const badge = document.querySelector('#player-bottom .landlord-badge');
+                    if (badge) badge.classList.remove('hidden');
+                } else if (playerId === 'left') {
+                    const badge = document.querySelector('#player-left .landlord-badge');
+                    if (badge) badge.classList.remove('hidden');
+                } else if (playerId === 'right') {
+                    const badge = document.querySelector('#player-right .landlord-badge');
+                    if (badge) badge.classList.remove('hidden');
+                }
+            }
+            
+            static setCurrentPlayer(playerId) {
+                document.querySelectorAll('.player-area').forEach(area => {
+                    area.classList.remove('current-player');
+                });
+                
+                const playerArea = document.getElementById(`player-${playerId}`);
+                if (playerArea) {
+                    playerArea.classList.add('current-player');
+                }
+            }
+            
+            static showBidControls(show, maxBid = 0) {
+                const controls = document.getElementById('bid-controls');
+                if (!controls) return;
+                
+                if (show) {
+                    controls.classList.remove('hidden');
+                    document.getElementById('btn-bid-1').disabled = maxBid >= 1;
+                    document.getElementById('btn-bid-2').disabled = maxBid >= 2;
+                    document.getElementById('btn-bid-3').disabled = maxBid >= 3;
+                } else {
+                    controls.classList.add('hidden');
+                }
+            }
+            
+            static showGameControls(show) {
+                const controls = document.getElementById('game-controls');
+                if (controls) {
+                    controls.classList.toggle('hidden', !show);
+                }
+            }
+            
+            static updateButtons(canPlay, canPass, isFirstPlay) {
+                const btnPlay = document.getElementById('btn-play');
+                const btnPass = document.getElementById('btn-pass');
+                const btnHint = document.getElementById('btn-hint');
+                
+                if (btnPlay) btnPlay.disabled = !canPlay;
+                if (btnPass) btnPass.disabled = isFirstPlay;
+                if (btnHint) btnHint.disabled = false;
+            }
+            
+            static showMessage(text, duration = 2000) {
+                const existing = document.querySelector('.message');
+                if (existing) existing.remove();
+                
+                const msg = document.createElement('div');
+                msg.className = 'message';
+                msg.textContent = text;
+                document.querySelector('.game-container').appendChild(msg);
+                
+                setTimeout(() => msg.remove(), duration);
+            }
+            
+            static updateScores(currentScore, highScore) {
+                const currentEl = document.getElementById('current-score');
+                const highEl = document.getElementById('high-score');
+                
+                if (currentEl) currentEl.textContent = currentScore;
+                if (highEl) highEl.textContent = highScore;
+            }
+        }
+
+        // ==================== 游戏主逻辑 ====================
+        class Game {
+            constructor() {
+                this.deck = [];
+                this.players = {
+                    left: { cards: [], isAI: true, name: '玩家A' },
+                    right: { cards: [], isAI: true, name: '玩家B' },
+                    bottom: { cards: [], isAI: false, name: '我' }
+                };
+                this.hiddenCards = [];
+                this.landlord = null;
+                this.currentPlayer = null;
+                this.lastPlayedCards = [];
+                this.lastPlayedBy = null;
+                this.passCount = 0;
+                this.selectedIndices = [];
+                this.bidAmount = 0;
+                this.highestBidder = null;
+                this.gamePhase = 'waiting';
+                this.currentScore = 0;
+                this.highScore = this.loadHighScore();
+                this.consecutivePasses = 0;
+                
+                this.init();
+            }
+            
+            loadHighScore() {
+                try {
+                    return parseInt(localStorage.getItem('dou_di_zhu_high_score') || '0');
+                } catch {
+                    return 0;
+                }
+            }
+            
+            saveHighScore() {
+                try {
+                    localStorage.setItem('dou_di_zhu_high_score', this.highScore.toString());
+                } catch {}
+            }
+            
+            init() {
+                UI.updateScores(this.currentScore, this.highScore);
+                this.bindEvents();
+                this.startNewGame();
+            }
+            
+            bindEvents() {
+                document.getElementById('btn-play').addEventListener('click', () => this.playCards());
+                document.getElementById('btn-pass').addEventListener('click', () => this.pass());
+                document.getElementById('btn-hint').addEventListener('click', () => this.showHint());
+                document.getElementById('btn-restart').addEventListener('click', () => this.startNewGame());
+                
+                document.getElementById('btn-bid-pass').addEventListener('click', () => this.handleBid(0));
+                document.getElementById('btn-bid-1').addEventListener('click', () => this.handleBid(1));
+                document.getElementById('btn-bid-2').addEventListener('click', () => this.handleBid(2));
+                document.getElementById('btn-bid-3').addEventListener('click', () => this.handleBid(3));
+            }
+            
+            startNewGame() {
+                this.deck = shuffle(createDeck());
+                this.hiddenCards = this.deck.slice(51, 54);
+                this.players.left.cards = sortCards(this.deck.slice(0, 17));
+                this.players.right.cards = sortCards(this.deck.slice(17, 34));
+                this.players.bottom.cards = sortCards(this.deck.slice(34, 51));
+                
+                this.landlord = null;
+                this.currentPlayer = null;
+                this.lastPlayedCards = [];
+                this.lastPlayedBy = null;
+                this.passCount = 0;
+                this.selectedIndices = [];
+                this.bidAmount = 0;
+                this.highestBidder = null;
+                this.consecutivePasses = 0;
+                
+                UI.clearPlayedCards();
+                UI.renderHiddenCards(this.hiddenCards, false);
+                UI.renderPlayerCards('left', this.players.left.cards);
+                UI.renderPlayerCards('right', this.players.right.cards);
+                UI.renderPlayerCards('bottom', this.players.bottom.cards, true, []);
+                UI.updateCardCount('left', 17);
+                UI.updateCardCount('right', 17);
+                UI.updateCardCount('bottom', 17);
+                UI.setLandlord(null);
+                UI.showGameControls(false);
+                
+                this.startBidding();
+            }
+            
+            startBidding() {
+                this.gamePhase = 'bidding';
+                const starterIndex = Math.floor(Math.random() * 3);
+                const playerOrder = ['left', 'right', 'bottom'];
+                this.currentPlayer = playerOrder[starterIndex];
+                
+                UI.showMessage('开始叫分！');
+                this.processBidding();
+            }
+            
+            processBidding() {
+                if (this.gamePhase !== 'bidding') return;
+                
+                UI.setCurrentPlayer(this.currentPlayer);
+                
+                if (this.currentPlayer === 'bottom') {
+                    UI.showBidControls(true, this.bidAmount);
+                } else {
+                    UI.showBidControls(false);
+                    setTimeout(() => {
+                        const aiBid = this.getAIBid();
+                        this.handleBid(aiBid);
+                    }, 1000);
+                }
+            }
+            
+            getAIBid() {
+                const player = this.players[this.currentPlayer];
+                const counts = getRankCounts(player.cards);
+                let score = 0;
+                
+                for (const rank in counts) {
+                    if (counts[rank] === 4) score += 4;
+                }
+                
+                if (player.cards.some(c => c.isSmallJoker)) score += 2;
+                if (player.cards.some(c => c.isBigJoker)) score += 3;
+                
+                const twoCount = player.cards.filter(c => c.rank === 15).length;
+                score += twoCount * 1.5;
+                
+                const threshold1 = this.bidAmount < 1 ? 5 : 100;
+                const threshold2 = this.bidAmount < 2 ? 8 : 100;
+                const threshold3 = this.bidAmount < 3 ? 12 : 100;
+                
+                if (score >= threshold3 && Math.random() > 0.3) return 3;
+                if (score >= threshold2 && Math.random() > 0.4) return 2;
+                if (score >= threshold1 && Math.random() > 0.5) return 1;
+                return 0;
+            }
+            
+            handleBid(amount) {
+                const playerName = this.players[this.currentPlayer].name;
+                
+                if (amount === 0) {
+                    UI.showMessage(`${playerName} 不叫`);
+                } else {
+                    this.bidAmount = amount;
+                    this.highestBidder = this.currentPlayer;
+                    UI.showMessage(`${playerName} 叫${amount}分！`);
+                    
+                    if (amount === 3) {
+                        setTimeout(() => this.finishBidding(), 500);
+                        return;
+                    }
+                }
+                
+                const nextPlayer = this.getNextPlayer(this.currentPlayer);
+                
+                if (this.highestBidder && nextPlayer === this.highestBidder) {
+                    setTimeout(() => this.finishBidding(), 500);
+                    return;
+                }
+                
+                if (!this.highestBidder && nextPlayer === this.getNextPlayer(this.getNextPlayer(this.currentPlayer))) {
+                    this.startNewGame();
+                    return;
+                }
+                
+                this.currentPlayer = nextPlayer;
+                setTimeout(() => this.processBidding(), 800);
+            }
+            
+            finishBidding() {
+                UI.showBidControls(false);
+                
+                if (!this.highestBidder) {
+                    UI.showMessage('无人叫分，重新发牌');
+                    setTimeout(() => this.startNewGame(), 1500);
+                    return;
+                }
+                
+                this.landlord = this.highestBidder;
+                this.gamePhase = 'playing';
+                
+                this.players[this.landlord].cards = sortCards([
+                    ...this.players[this.landlord].cards,
+                    ...this.hiddenCards
+                ]);
+                
+                UI.setLandlord(this.landlord);
+                UI.renderHiddenCards(this.hiddenCards, true);
+                
+                if (this.landlord === 'bottom') {
+                    this.selectedIndices = [];
+                    UI.renderPlayerCards('bottom', this.players.bottom.cards, true, []);
+                } else if (this.landlord === 'left') {
+                    UI.renderPlayerCards('left', this.players.left.cards);
+                } else {
+                    UI.renderPlayerCards('right', this.players.right.cards);
+                }
+                
+                UI.updateCardCount(this.landlord, this.players[this.landlord].cards.length);
+                
+                this.currentPlayer = this.landlord;
+                this.lastPlayedCards = [];
+                this.lastPlayedBy = null;
+                this.consecutivePasses = 0;
+                
+                const landlordName = this.players[this.landlord].name;
+                UI.showMessage(`${landlordName} 是地主！`);
+                
+                setTimeout(() => {
+                    UI.showGameControls(true);
+                    this.nextTurn();
+                }, 1500);
+            }
+            
+            getNextPlayer(current) {
+                const order = ['left', 'bottom', 'right'];
+                const idx = order.indexOf(current);
+                return order[(idx + 1) % 3];
+            }
+            
+            getPreviousPlayer(current) {
+                const order = ['left', 'bottom', 'right'];
+                const idx = order.indexOf(current);
+                return order[(idx + 2) % 3];
+            }
+            
+            nextTurn() {
+                if (this.gamePhase !== 'playing') return;
+                
+                UI.setCurrentPlayer(this.currentPlayer);
+                
+                if (this.players[this.currentPlayer].isAI) {
+                    UI.updateButtons(false, false, false);
+                    setTimeout(() => this.aiTurn(), 1000);
+                } else {
+                    const isFirstPlay = !this.lastPlayedBy || this.lastPlayedBy === this.currentPlayer;
+                    UI.updateButtons(false, !isFirstPlay, isFirstPlay);
+                }
+            }
+            
+            aiTurn() {
+                const player = this.players[this.currentPlayer];
+                const isFirstPlay = !this.lastPlayedBy || this.lastPlayedBy === this.currentPlayer;
+                
+                const cardsToPlay = AIPlayer.findPlayableCards(
+                    player.cards,
+                    isFirstPlay ? [] : this.lastPlayedCards
+                );
+                
+                if (cardsToPlay) {
+                    this.executePlay(this.currentPlayer, cardsToPlay);
+                } else {
+                    this.executePass(this.currentPlayer);
+                }
+            }
+            
+            toggleCardSelection(index) {
+                if (this.currentPlayer !== 'bottom' || this.gamePhase !== 'playing') return;
+                
+                const idx = this.selectedIndices.indexOf(index);
+                if (idx === -1) {
+                    this.selectedIndices.push(index);
+                } else {
+                    this.selectedIndices.splice(idx, 1);
+                }
+                
+                UI.renderPlayerCards('bottom', this.players.bottom.cards, true, this.selectedIndices);
+                
+                const selectedCards = this.getSelectedCards();
+                const isFirstPlay = !this.lastPlayedBy || this.lastPlayedBy === 'bottom';
+                
+                if (selectedCards.length > 0) {
+                    const cardType = CardTypeAnalyzer.analyze(selectedCards);
+                    if (cardType) {
+                        if (isFirstPlay) {
+                            UI.updateButtons(true, false, true);
+                        } else {
+                            const canBeat = CardTypeAnalyzer.canBeat(selectedCards, this.lastPlayedCards);
+                            UI.updateButtons(canBeat, true, false);
+                        }
+                    } else {
+                        UI.updateButtons(false, !isFirstPlay, isFirstPlay);
+                    }
+                } else {
+                    UI.updateButtons(false, !isFirstPlay, isFirstPlay);
+                }
+            }
+            
+            getSelectedCards() {
+                const sorted = sortCards(this.players.bottom.cards);
+                return this.selectedIndices.map(i => sorted[i]);
+            }
+            
+            playCards() {
+                if (this.currentPlayer !== 'bottom') return;
+                
+                const selectedCards = this.getSelectedCards();
+                if (selectedCards.length === 0) {
+                    UI.showMessage('请选择要出的牌！');
+                    return;
+                }
+                
+                const cardType = CardTypeAnalyzer.analyze(selectedCards);
+                if (!cardType) {
+                    UI.showMessage('无效的牌型！');
+                    return;
+                }
+                
+                const isFirstPlay = !this.lastPlayedBy || this.lastPlayedBy === 'bottom';
+                
+                if (!isFirstPlay) {
+                    if (!CardTypeAnalyzer.canBeat(selectedCards, this.lastPlayedCards)) {
+                        UI.showMessage('打不过上家的牌！');
+                        return;
+                    }
+                }
+                
+                this.executePlay('bottom', selectedCards);
+            }
+            
+            executePlay(playerId, cards) {
+                const player = this.players[playerId];
+                
+                for (const card of cards) {
+                    const idx = player.cards.findIndex(c => 
+                        c.suit === card.suit && c.value === card.value && c.rank === card.rank
+                    );
+                    if (idx !== -1) {
+                        player.cards.splice(idx, 1);
+                    }
+                }
+                
+                this.lastPlayedCards = cards;
+                this.lastPlayedBy = playerId;
+                this.consecutivePasses = 0;
+                
+                UI.clearPlayedCards();
+                UI.renderPlayedCards(playerId, cards);
+                UI.updateCardCount(playerId, player.cards.length);
+                
+                if (playerId === 'bottom') {
+                    this.selectedIndices = [];
+                    UI.renderPlayerCards('bottom', player.cards, true, []);
+                }
+                
+                if (player.cards.length === 0) {
+                    this.endGame(playerId);
+                    return;
+                }
+                
+                this.currentPlayer = this.getNextPlayer(playerId);
+                setTimeout(() => this.nextTurn(), 800);
+            }
+            
+            pass() {
+                if (this.currentPlayer !== 'bottom') return;
+                
+                const isFirstPlay = !this.lastPlayedBy || this.lastPlayedBy === 'bottom';
+                if (isFirstPlay) {
+                    UI.showMessage('必须出牌！');
+                    return;
+                }
+                
+                this.executePass('bottom');
+            }
+            
+            executePass(playerId) {
+                this.consecutivePasses++;
+                
+                UI.renderPlayedCards(playerId, [], true);
+                
+                if (this.consecutivePasses >= 2) {
+                    this.lastPlayedCards = [];
+                    this.lastPlayedBy = null;
+                    this.consecutivePasses = 0;
+                }
+                
+                this.currentPlayer = this.getNextPlayer(playerId);
+                setTimeout(() => this.nextTurn(), 800);
+            }
+            
+            showHint() {
+                if (this.currentPlayer !== 'bottom') return;
+                
+                const player = this.players.bottom;
+                const isFirstPlay = !this.lastPlayedBy || this.lastPlayedBy === 'bottom';
+                
+                const hintCards = AIPlayer.findPlayableCards(
+                    player.cards,
+                    isFirstPlay ? [] : this.lastPlayedCards
+                );
+                
+                if (!hintCards) {
+                    UI.showMessage('没有可出的牌，请选择不出');
+                    return;
+                }
+                
+                const sorted = sortCards(player.cards);
+                this.selectedIndices = [];
+                
+                for (const hintCard of hintCards) {
+                    for (let i = 0; i < sorted.length; i++) {
+                        if (sorted[i].suit === hintCard.suit && 
+                            sorted[i].value === hintCard.value && 
+                            sorted[i].rank === hintCard.rank &&
+                            !this.selectedIndices.includes(i)) {
+                            this.selectedIndices.push(i);
+                            break;
+                        }
+                    }
+                }
+                
+                UI.renderPlayerCards('bottom', player.cards, true, this.selectedIndices);
+                
+                const isFirstPlayHint = !this.lastPlayedBy || this.lastPlayedBy === 'bottom';
+                UI.updateButtons(true, !isFirstPlayHint, isFirstPlayHint);
+            }
+            
+            endGame(winnerId) {
+                this.gamePhase = 'ended';
+                
+                const winner = this.players[winnerId];
+                const isLandlordWin = winnerId === this.landlord;
+                
+                let scoreChange = this.bidAmount;
+                const cardType = CardTypeAnalyzer.analyze(this.lastPlayedCards);
+                if (cardType && (cardType.type === CARD_TYPES.BOMB || cardType.type === CARD_TYPES.ROCKET)) {
+                    scoreChange *= 2;
+                }
+                
+                if (winnerId === 'bottom') {
+                    if (isLandlordWin) {
+                        this.currentScore += scoreChange * 2;
+                        UI.showMessage('🎉 恭喜！地主获胜！+' + (scoreChange * 2) + '分', 3000);
+                    } else {
+                        this.currentScore += scoreChange;
+                        UI.showMessage('🎉 恭喜！农民获胜！+' + scoreChange + '分', 3000);
+                    }
+                } else {
+                    if (isLandlordWin) {
+                        this.currentScore -= scoreChange * 2;
+                        UI.showMessage('😢 地主获胜，你输了！-' + (scoreChange * 2) + '分', 3000);
+                    } else {
+                        this.currentScore -= scoreChange;
+                        UI.showMessage('😢 你输了！-' + scoreChange + '分', 3000);
+                    }
+                }
+                
+                if (this.currentScore > this.highScore) {
+                    this.highScore = this.currentScore;
+                    this.saveHighScore();
+                }
+                
+                UI.updateScores(this.currentScore, this.highScore);
+            }
+        }
+
+        let game;
+        window.addEventListener('DOMContentLoaded', () => {
+            game = new Game();
+        });
+    })();
+    </script>
+</body>
+</html>
